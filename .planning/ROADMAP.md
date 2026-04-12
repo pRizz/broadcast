@@ -12,7 +12,7 @@ Broadcast starts as a local/private operator tool: first establish trustworthy l
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Linked Account Workspace** - Create the local app shell, account model, and readiness-focused linked-account CRUD
+- [x] **Phase 1: Linked Account Workspace** - Create the local app shell, account model, and readiness-focused linked-account CRUD (completed 2026-04-12)
 - [ ] **Phase 2: Draft Composer** - Build the text-post authoring flow and destination targeting
 - [ ] **Phase 3: Queue and Scheduling** - Add immediate/scheduled queue semantics plus operator controls
 - [ ] **Phase 4: Broadcast Runner** - Execute Playwright posting flows with retries, evidence, and account locking
@@ -32,9 +32,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01: Scaffold the SolidStart app shell, shared layout, and SQLite/Drizzle foundation
-- [ ] 01-02: Implement linked-account domain model, schema, and CRUD workflows
-- [ ] 01-03: Add linked-account readiness checks, local artifact conventions, and operator feedback
+- [x] 01-01: Scaffold the SolidStart app shell, shared layout, and SQLite/Drizzle foundation
+- [x] 01-02: Implement linked-account domain model, schema, and CRUD workflows
+- [x] 01-03: Add linked-account readiness checks, local artifact conventions, and operator feedback
 
 ### Phase 2: Draft Composer
 **Goal**: Deliver the operator workflow for creating text-post drafts, editing them safely, and selecting destination accounts per post.
@@ -107,7 +107,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Linked Account Workspace | 0/3 | Not started | - |
+| 1. Linked Account Workspace | 3/3 | Complete    | 2026-04-12 |
 | 2. Draft Composer | 0/3 | Not started | - |
 | 3. Queue and Scheduling | 0/3 | Not started | - |
 | 4. Broadcast Runner | 0/4 | Not started | - |

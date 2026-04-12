@@ -137,3 +137,12 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# SolidStart / Vinxi outputs
+.vinxi/
+.output/
+.nitro/
+
+# Local application data
+drizzle/*.sqlite
+drizzle/*.sqlite-*
