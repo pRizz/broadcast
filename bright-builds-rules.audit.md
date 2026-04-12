@@ -17,8 +17,8 @@ This audit trail is managed upstream by `bright-builds-rules`. If the managed au
 - Audit manifest path: `bright-builds-rules.audit.md`
 - Auto-update: `enabled`
 - Auto-update reason: `trusted repo owner pRizz`
-- Last operation: `install`
-- Last updated (UTC): `2026-04-11T21:59:19Z`
+- Last operation: `update`
+- Last updated (UTC): `2026-04-12T14:16:16Z`
 
 ## Managed files
 
