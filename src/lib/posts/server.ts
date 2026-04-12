@@ -4,27 +4,46 @@ import {
   linkedAccounts,
   postDraftDestinations,
   postDrafts,
+  postQueueDestinations,
   type LinkedAccountRow,
   type PostDraftDestinationRow,
   type PostDraftRow,
+  type PostQueueDestinationRow,
 } from "../../../drizzle/schema";
 import { db } from "~/lib/db/client";
 import {
   parseArchivePostDraftForm,
   parseCreatePostDraftForm,
   parseDeletePostDraftForm,
+  parseQueuePostDraftForm,
   parseUpdatePostDraftForm,
+  parseUpdateQueueDestinationStatusForm,
 } from "./forms";
+import {
+  canCancelQueueDestination,
+  canPauseQueueDestination,
+  canResumeQueueDestination,
+  deriveQueueReadiness,
+  resolveQueueScheduledFor,
+  type QueueDestinationStatus,
+} from "./queue";
 import type {
   DraftDestinationOption,
   DraftWorkspaceData,
   PostDraftDestinationView,
   PostDraftView,
+  QueueDestinationView,
+  QueuedPostDraftView,
 } from "./types";
 
 type DraftDestinationRecord = {
   draftId: number;
   destination: PostDraftDestinationView;
+};
+
+type QueueDestinationRecord = {
+  draftId: number;
+  destination: QueueDestinationView;
 };
 
 type DraftDestinationInserter = Pick<typeof db, "insert">;
@@ -89,6 +108,36 @@ function serializeDraftDestinationRecord(record: {
   };
 }
 
+function serializeQueueDestinationRecord(
+  record: {
+    draftId: number;
+    linkedAccount: LinkedAccountRow;
+    postQueueDestination: PostQueueDestinationRow;
+  },
+  now: Date,
+): QueueDestinationRecord {
+  return {
+    draftId: record.draftId,
+    destination: {
+      queueDestinationId: record.postQueueDestination.id,
+      linkedAccountId: record.postQueueDestination.linkedAccountId,
+      platform: record.linkedAccount
+        .platform as QueueDestinationView["platform"],
+      label: record.linkedAccount.label,
+      handle: record.linkedAccount.handle,
+      scheduledFor: record.postQueueDestination.scheduledFor.toISOString(),
+      status: record.postQueueDestination.status as QueueDestinationStatus,
+      readiness: deriveQueueReadiness({
+        status: record.postQueueDestination.status as QueueDestinationStatus,
+        scheduledFor: record.postQueueDestination.scheduledFor,
+        now,
+      }),
+      createdAt: record.postQueueDestination.createdAt.toISOString(),
+      updatedAt: record.postQueueDestination.updatedAt.toISOString(),
+    },
+  };
+}
+
 function serializePostDraft(
   draft: PostDraftRow,
   destinations: PostDraftDestinationView[],
@@ -105,6 +154,21 @@ function serializePostDraft(
   };
 }
 
+function serializeQueuedPostDraft(
+  draft: PostDraftRow,
+  queuedDestinations: QueueDestinationView[],
+): QueuedPostDraftView {
+  return {
+    id: draft.id,
+    title: draft.title,
+    body: draft.body,
+    status: "queued",
+    createdAt: draft.createdAt.toISOString(),
+    updatedAt: draft.updatedAt.toISOString(),
+    queuedDestinations,
+  };
+}
+
 function loadSelectableDestinationOptions(): DraftDestinationOption[] {
   return db
     .select()
@@ -117,7 +181,9 @@ function loadSelectableDestinationOptions(): DraftDestinationOption[] {
     .map(serializeDraftDestinationOption);
 }
 
-function loadDestinationRecords(draftIds: number[]): DraftDestinationRecord[] {
+function loadDraftDestinationRecords(
+  draftIds: number[],
+): DraftDestinationRecord[] {
   if (draftIds.length === 0) {
     return [];
   }
@@ -143,9 +209,39 @@ function loadDestinationRecords(draftIds: number[]): DraftDestinationRecord[] {
     .map(serializeDraftDestinationRecord);
 }
 
+function loadQueueDestinationRecords(
+  draftIds: number[],
+  now: Date,
+): QueueDestinationRecord[] {
+  if (draftIds.length === 0) {
+    return [];
+  }
+
+  return db
+    .select({
+      draftId: postQueueDestinations.draftId,
+      linkedAccount: linkedAccounts,
+      postQueueDestination: postQueueDestinations,
+    })
+    .from(postQueueDestinations)
+    .innerJoin(
+      linkedAccounts,
+      eq(linkedAccounts.id, postQueueDestinations.linkedAccountId),
+    )
+    .where(inArray(postQueueDestinations.draftId, draftIds))
+    .orderBy(
+      asc(postQueueDestinations.draftId),
+      asc(postQueueDestinations.scheduledFor),
+      asc(linkedAccounts.platform),
+      asc(linkedAccounts.label),
+    )
+    .all()
+    .map((record) => serializeQueueDestinationRecord(record, now));
+}
+
 function mapDraftsWithDestinations(drafts: PostDraftRow[]): PostDraftView[] {
   const draftIds = drafts.map((draft) => draft.id);
-  const destinationRecords = loadDestinationRecords(draftIds);
+  const destinationRecords = loadDraftDestinationRecords(draftIds);
   const destinationsByDraftId = new Map<number, PostDraftDestinationView[]>();
 
   for (const record of destinationRecords) {
@@ -159,7 +255,30 @@ function mapDraftsWithDestinations(drafts: PostDraftRow[]): PostDraftView[] {
   );
 }
 
-function maybeLoadEditableDraft(draftId: number): PostDraftRow | undefined {
+function mapQueuedDrafts(
+  drafts: PostDraftRow[],
+  now: Date,
+): QueuedPostDraftView[] {
+  const draftIds = drafts.map((draft) => draft.id);
+  const queueDestinationRecords = loadQueueDestinationRecords(draftIds, now);
+  const destinationsByDraftId = new Map<number, QueueDestinationView[]>();
+
+  for (const record of queueDestinationRecords) {
+    const maybeCurrentEntries = destinationsByDraftId.get(record.draftId) ?? [];
+    maybeCurrentEntries.push(record.destination);
+    destinationsByDraftId.set(record.draftId, maybeCurrentEntries);
+  }
+
+  return drafts.map((draft) =>
+    serializeQueuedPostDraft(draft, destinationsByDraftId.get(draft.id) ?? []),
+  );
+}
+
+function maybeLoadDraft(draftId: number): PostDraftRow | undefined {
+  return db.select().from(postDrafts).where(eq(postDrafts.id, draftId)).get();
+}
+
+function maybeLoadActiveDraft(draftId: number): PostDraftRow | undefined {
   return db
     .select()
     .from(postDrafts)
@@ -167,8 +286,14 @@ function maybeLoadEditableDraft(draftId: number): PostDraftRow | undefined {
     .get();
 }
 
-function maybeLoadDraft(draftId: number): PostDraftRow | undefined {
-  return db.select().from(postDrafts).where(eq(postDrafts.id, draftId)).get();
+function maybeLoadQueueDestination(
+  queueDestinationId: number,
+): PostQueueDestinationRow | undefined {
+  return db
+    .select()
+    .from(postQueueDestinations)
+    .where(eq(postQueueDestinations.id, queueDestinationId))
+    .get();
 }
 
 function assertSelectableDestinationIds(destinationAccountIds: number[]): void {
@@ -183,6 +308,16 @@ function assertSelectableDestinationIds(destinationAccountIds: number[]): void {
   if (hasInvalidSelection) {
     throw new Error("Choose enabled linked accounts only.");
   }
+}
+
+function loadDraftDestinationIds(draftId: number): number[] {
+  return db
+    .select({ linkedAccountId: postDraftDestinations.linkedAccountId })
+    .from(postDraftDestinations)
+    .where(eq(postDraftDestinations.draftId, draftId))
+    .orderBy(asc(postDraftDestinations.linkedAccountId))
+    .all()
+    .map((record) => record.linkedAccountId);
 }
 
 function insertDraftDestinations(
@@ -203,6 +338,7 @@ function insertDraftDestinations(
 }
 
 export async function getDraftWorkspace(): Promise<DraftWorkspaceData> {
+  const now = new Date();
   const destinationOptions = loadSelectableDestinationOptions();
 
   const activeDraftRows = db
@@ -219,15 +355,30 @@ export async function getDraftWorkspace(): Promise<DraftWorkspaceData> {
     .orderBy(desc(postDrafts.archivedAt), desc(postDrafts.updatedAt))
     .all();
 
+  const queuedDraftRows = db
+    .select()
+    .from(postDrafts)
+    .where(eq(postDrafts.status, "queued"))
+    .orderBy(desc(postDrafts.updatedAt))
+    .all();
+
+  const queuedDrafts = mapQueuedDrafts(queuedDraftRows, now);
+  const dueDestinationCount = queuedDrafts
+    .flatMap((draft) => draft.queuedDestinations)
+    .filter((destination) => destination.readiness === "due").length;
+
   return {
     stats: {
       activeCount: activeDraftRows.length,
       archivedCount: archivedDraftRows.length,
+      queuedCount: queuedDraftRows.length,
       selectableDestinationCount: destinationOptions.length,
+      dueDestinationCount,
     },
     destinationOptions,
     activeDrafts: mapDraftsWithDestinations(activeDraftRows),
     archivedDrafts: mapDraftsWithDestinations(archivedDraftRows),
+    queuedDrafts,
   };
 }
 
@@ -258,7 +409,7 @@ export async function createPostDraft(formData: FormData) {
       );
     });
 
-    redirectWithFlash(`Draft \"${input.title}\" created.`, "success");
+    redirectWithFlash(`Draft "${input.title}" created.`, "success");
   } catch (error) {
     rethrowRedirect(error);
     redirectWithFlash(describeError(error), "error");
@@ -268,7 +419,7 @@ export async function createPostDraft(formData: FormData) {
 export async function updatePostDraft(formData: FormData) {
   try {
     const input = parseUpdatePostDraftForm(formData);
-    const maybeExistingDraft = maybeLoadEditableDraft(input.draftId);
+    const maybeExistingDraft = maybeLoadActiveDraft(input.draftId);
 
     if (!maybeExistingDraft) {
       redirectWithFlash("Active draft not found.", "error");
@@ -300,7 +451,7 @@ export async function updatePostDraft(formData: FormData) {
       );
     });
 
-    redirectWithFlash(`Saved draft \"${input.title}\".`, "success");
+    redirectWithFlash(`Saved draft "${input.title}".`, "success");
   } catch (error) {
     rethrowRedirect(error);
     redirectWithFlash(describeError(error), "error");
@@ -310,7 +461,7 @@ export async function updatePostDraft(formData: FormData) {
 export async function archivePostDraft(formData: FormData) {
   try {
     const input = parseArchivePostDraftForm(formData);
-    const maybeExistingDraft = maybeLoadEditableDraft(input.draftId);
+    const maybeExistingDraft = maybeLoadActiveDraft(input.draftId);
 
     if (!maybeExistingDraft) {
       redirectWithFlash("Active draft not found.", "error");
@@ -328,7 +479,7 @@ export async function archivePostDraft(formData: FormData) {
       .run();
 
     redirectWithFlash(
-      `Archived draft \"${maybeExistingDraft.title}\".`,
+      `Archived draft "${maybeExistingDraft.title}".`,
       "success",
     );
   } catch (error) {
@@ -346,12 +497,127 @@ export async function deletePostDraft(formData: FormData) {
       redirectWithFlash("Draft not found.", "error");
     }
 
+    if (maybeExistingDraft.status === "queued") {
+      redirectWithFlash(
+        "Queued drafts cannot be deleted before queue cleanup exists.",
+        "error",
+      );
+    }
+
     db.delete(postDrafts).where(eq(postDrafts.id, input.draftId)).run();
 
     redirectWithFlash(
-      `Deleted draft \"${maybeExistingDraft.title}\".`,
+      `Deleted draft "${maybeExistingDraft.title}".`,
       "success",
     );
+  } catch (error) {
+    rethrowRedirect(error);
+    redirectWithFlash(describeError(error), "error");
+  }
+}
+
+export async function queuePostDraft(formData: FormData) {
+  try {
+    const input = parseQueuePostDraftForm(formData);
+    const maybeExistingDraft = maybeLoadActiveDraft(input.draftId);
+
+    if (!maybeExistingDraft) {
+      redirectWithFlash("Active draft not found.", "error");
+    }
+
+    const destinationAccountIds = loadDraftDestinationIds(input.draftId);
+
+    if (destinationAccountIds.length === 0) {
+      redirectWithFlash("Draft has no selected destinations.", "error");
+    }
+
+    assertSelectableDestinationIds(destinationAccountIds);
+
+    const now = new Date();
+    const scheduledFor = resolveQueueScheduledFor({
+      intent: input.intent,
+      maybeScheduledFor: input.maybeScheduledFor,
+      now,
+    });
+
+    db.transaction((tx) => {
+      tx.insert(postQueueDestinations)
+        .values(
+          destinationAccountIds.map((linkedAccountId) => ({
+            draftId: input.draftId,
+            linkedAccountId,
+            scheduledFor,
+            status: "pending",
+            createdAt: now,
+            updatedAt: now,
+          })),
+        )
+        .run();
+
+      tx.update(postDrafts)
+        .set({
+          status: "queued",
+          updatedAt: now,
+        })
+        .where(eq(postDrafts.id, input.draftId))
+        .run();
+    });
+
+    redirectWithFlash(
+      input.intent === "now"
+        ? `Queued draft "${maybeExistingDraft.title}" for immediate dispatch.`
+        : `Scheduled draft "${maybeExistingDraft.title}" for later dispatch.`,
+      "success",
+    );
+  } catch (error) {
+    rethrowRedirect(error);
+    redirectWithFlash(describeError(error), "error");
+  }
+}
+
+export async function updateQueueDestinationStatus(formData: FormData) {
+  try {
+    const input = parseUpdateQueueDestinationStatusForm(formData);
+    const maybeQueueDestination = maybeLoadQueueDestination(
+      input.queueDestinationId,
+    );
+
+    if (!maybeQueueDestination) {
+      redirectWithFlash("Queued destination not found.", "error");
+    }
+
+    const status = maybeQueueDestination.status as QueueDestinationStatus;
+    const now = new Date();
+
+    if (input.nextStatus === "paused" && !canPauseQueueDestination(status)) {
+      redirectWithFlash("Only pending destinations can be paused.", "error");
+    }
+
+    if (input.nextStatus === "pending" && !canResumeQueueDestination(status)) {
+      redirectWithFlash("Only paused destinations can resume.", "error");
+    }
+
+    if (input.nextStatus === "canceled" && !canCancelQueueDestination(status)) {
+      redirectWithFlash("This queued destination cannot be canceled.", "error");
+    }
+
+    db.update(postQueueDestinations)
+      .set({
+        status: input.nextStatus,
+        pausedAt: input.nextStatus === "paused" ? now : null,
+        canceledAt: input.nextStatus === "canceled" ? now : null,
+        updatedAt: now,
+      })
+      .where(eq(postQueueDestinations.id, input.queueDestinationId))
+      .run();
+
+    const messageMap: Record<typeof input.nextStatus, string> = {
+      pending: "Queued destination resumed.",
+      paused: "Queued destination paused.",
+      canceled: "Queued destination canceled.",
+    };
+
+    redirectWithFlash(messageMap[input.nextStatus], "success");
   } catch (error) {
     rethrowRedirect(error);
     redirectWithFlash(describeError(error), "error");

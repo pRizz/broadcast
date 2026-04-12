@@ -10,7 +10,7 @@ When planning documents disagree, use this precedence order:
 2. `project-broadcast.md` for product intent, constraints, and architectural guardrails
 3. `requirements-broadcast.md` for active requirement scope and requirement status
 4. `roadmap-broadcast.md` for sequencing, current phase, and exit criteria
-5. `prd-phase-2-draft-composer.md` and `test-spec-phase-2-draft-composer.md` for the active next-phase execution brief
+5. `prd-phase-3-queue-and-scheduling.md` and `test-spec-phase-3-queue-and-scheduling.md` for the active next-phase execution brief
 6. `archive-map-gsd-to-omx.md` for traceability back to archived GSD artifacts
 
 ## Non-authoritative planning surfaces
@@ -46,9 +46,9 @@ These anchors exist so future edits can tell what was true when OMX took over pl
 
 ## Current planning target
 
-The active next-phase planning target is **Phase 2 — Draft Composer**. The current approved planning pair is:
+The active next-phase planning target is **Phase 3 — Queue and Scheduling**. The current approved planning pair is:
 
-- `.omx/plans/prd-phase-2-draft-composer.md`
-- `.omx/plans/test-spec-phase-2-draft-composer.md`
+- `.omx/plans/prd-phase-3-queue-and-scheduling.md`
+- `.omx/plans/test-spec-phase-3-queue-and-scheduling.md`
 
 Implementation can now start from that pair without consulting archived GSD phase plans.

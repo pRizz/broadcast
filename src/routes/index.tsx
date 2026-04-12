@@ -9,6 +9,7 @@ import { LinkedAccountCreateForm } from "~/components/linked-account-create-form
 import { PostDraftCard } from "~/components/post-draft-card";
 import { PostDraftCreateForm } from "~/components/post-draft-create-form";
 import { ProvenancePanel } from "~/components/provenance-panel";
+import { QueuedPostDraftCard } from "~/components/queued-post-draft-card";
 import { WorkspaceShell } from "~/components/workspace-shell";
 import { getAccountWorkspace } from "~/lib/accounts/api";
 import { getDraftWorkspace } from "~/lib/posts/api";
@@ -98,15 +99,15 @@ export default function Home() {
                       </p>
                     </div>
                     <div class="stat-card">
-                      <p class="stat-card__label">Active drafts</p>
+                      <p class="stat-card__label">Queued drafts</p>
                       <p class="stat-card__value">
-                        {workspace().draft.stats.activeCount}
+                        {workspace().draft.stats.queuedCount}
                       </p>
                     </div>
                     <div class="stat-card">
-                      <p class="stat-card__label">Selectable destinations</p>
+                      <p class="stat-card__label">Due destinations</p>
                       <p class="stat-card__value">
-                        {workspace().draft.stats.selectableDestinationCount}
+                        {workspace().draft.stats.dueDestinationCount}
                       </p>
                     </div>
                   </div>
@@ -239,6 +240,26 @@ export default function Home() {
                             mode="archived"
                           />
                         )}
+                      </For>
+                    </div>
+                  </section>
+                </Show>
+
+                <Show when={workspace().draft.queuedDrafts.length > 0}>
+                  <section class="panel section-card stack">
+                    <div>
+                      <p class="eyebrow">Queue</p>
+                      <h2>Queued drafts</h2>
+                      <p class="section-copy">
+                        These drafts are locked for queue execution. Pause,
+                        resume, or cancel destinations before the runner phase
+                        exists.
+                      </p>
+                    </div>
+
+                    <div class="draft-list">
+                      <For each={workspace().draft.queuedDrafts}>
+                        {(draft) => <QueuedPostDraftCard draft={draft} />}
                       </For>
                     </div>
                   </section>

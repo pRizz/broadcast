@@ -3,6 +3,8 @@ import {
   parseArchivePostDraftForm,
   parseCreatePostDraftForm,
   parseDeletePostDraftForm,
+  parseQueuePostDraftForm,
+  parseUpdateQueueDestinationStatusForm,
   parseUpdatePostDraftForm,
 } from "./forms";
 
@@ -74,6 +76,42 @@ describe("draft lifecycle forms", () => {
 
     expect(parseDeletePostDraftForm(formData)).toEqual({
       draftId: 11,
+    });
+  });
+
+  it("parses immediate queue requests", () => {
+    const formData = new FormData();
+    formData.set("draftId", "13");
+    formData.set("intent", "now");
+
+    expect(parseQueuePostDraftForm(formData)).toEqual({
+      draftId: 13,
+      intent: "now",
+      maybeScheduledFor: "",
+    });
+  });
+
+  it("parses scheduled queue requests", () => {
+    const formData = new FormData();
+    formData.set("draftId", "13");
+    formData.set("intent", "schedule");
+    formData.set("scheduledFor", "2026-04-12T15:00");
+
+    expect(parseQueuePostDraftForm(formData)).toEqual({
+      draftId: 13,
+      intent: "schedule",
+      maybeScheduledFor: "2026-04-12T15:00",
+    });
+  });
+
+  it("parses queue destination state updates", () => {
+    const formData = new FormData();
+    formData.set("queueDestinationId", "21");
+    formData.set("nextStatus", "paused");
+
+    expect(parseUpdateQueueDestinationStatusForm(formData)).toEqual({
+      queueDestinationId: 21,
+      nextStatus: "paused",
     });
   });
 });

@@ -11,8 +11,15 @@ const draftBodySchema = z
   .trim()
   .min(1, "Draft body is required.")
   .max(5_000, "Draft body must be 5000 characters or fewer.");
+const queueIntentSchema = z.enum(["now", "schedule"], {
+  message: "Queue intent is invalid.",
+});
 
 const draftIdSchema = z.number().int().positive("Draft id is invalid.");
+const queueDestinationIdSchema = z
+  .number()
+  .int()
+  .positive("Queued destination id is invalid.");
 const destinationAccountIdSchema = z
   .number()
   .int()
@@ -50,6 +57,17 @@ export type DeletePostDraftInput = {
   draftId: number;
 };
 
+export type QueuePostDraftInput = {
+  draftId: number;
+  intent: "now" | "schedule";
+  maybeScheduledFor: string;
+};
+
+export type UpdateQueueDestinationStatusInput = {
+  queueDestinationId: number;
+  nextStatus: "paused" | "pending" | "canceled";
+};
+
 function readTextField(formData: FormData, fieldName: string): string {
   const maybeEntry = formData.get(fieldName);
 
@@ -60,6 +78,15 @@ function parseDraftId(formData: FormData): number {
   const maybeValue = Number.parseInt(readTextField(formData, "draftId"), 10);
 
   return draftIdSchema.parse(maybeValue);
+}
+
+function parseQueueDestinationId(formData: FormData): number {
+  const maybeValue = Number.parseInt(
+    readTextField(formData, "queueDestinationId"),
+    10,
+  );
+
+  return queueDestinationIdSchema.parse(maybeValue);
 }
 
 function parseDestinationAccountIds(formData: FormData): number[] {
@@ -101,5 +128,26 @@ export function parseDeletePostDraftForm(
 ): DeletePostDraftInput {
   return {
     draftId: parseDraftId(formData),
+  };
+}
+
+export function parseQueuePostDraftForm(
+  formData: FormData,
+): QueuePostDraftInput {
+  return {
+    draftId: parseDraftId(formData),
+    intent: queueIntentSchema.parse(readTextField(formData, "intent")),
+    maybeScheduledFor: readTextField(formData, "scheduledFor"),
+  };
+}
+
+export function parseUpdateQueueDestinationStatusForm(
+  formData: FormData,
+): UpdateQueueDestinationStatusInput {
+  return {
+    queueDestinationId: parseQueueDestinationId(formData),
+    nextStatus: z
+      .enum(["paused", "pending", "canceled"])
+      .parse(readTextField(formData, "nextStatus")),
   };
 }

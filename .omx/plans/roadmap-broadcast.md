@@ -16,8 +16,8 @@ This migration does **not** rebucket future work. Any later roadmap normalizatio
 
 ## Current reality
 
-- Current shipped phase: **Phase 1 — Linked Account Workspace**
-- Current next planning target: **Phase 2 — Draft Composer**
+- Current shipped phase: **Phase 2 — Draft Composer**
+- Current next planning target: **Phase 3 — Queue and Scheduling**
 - Current code surface is still Phase-1-shaped; post, queue, dispatch, and history modules do not exist yet.
 
 ## Active roadmap
@@ -41,7 +41,7 @@ This migration does **not** rebucket future work. Any later roadmap normalizatio
 
 ### Phase 2 — Draft Composer
 
-**Status:** Pending
+**Status:** Complete (2026-04-12)
 
 **Goal:** Let the operator create and manage unpublished text drafts while selecting one or more enabled linked accounts as destinations.
 
@@ -59,11 +59,13 @@ This migration does **not** rebucket future work. Any later roadmap normalizatio
 - destination targeting pulls only from enabled linked accounts
 - the operator can review a draft summary before queueing exists
 
-**Likely execution slices for the future PRD:**
+**Completion evidence:**
 
-- draft schema, parsing, and CRUD/server actions
-- composer UI plus destination picker
-- unpublished lifecycle handling and summary/read models
+- `src/lib/posts/forms.ts`
+- `src/lib/posts/forms.test.ts`
+- `src/lib/posts/queue.ts` is not required for Phase 2 and remains Phase 3 work
+- `src/lib/posts/server.ts` and `src/lib/posts/api.ts`
+- draft composer UI under `src/components/post-draft-*.tsx` and `src/routes/index.tsx`
 
 ### Phase 3 — Queue and Scheduling
 
@@ -72,6 +74,11 @@ This migration does **not** rebucket future work. Any later roadmap normalizatio
 **Goal:** Introduce durable queue records so drafts can run now or later, and let operators pause or cancel work before execution starts.
 
 **Requirements:** `QUE-01` to `QUE-04`
+
+**Active planning pair:**
+
+- `.omx/plans/prd-phase-3-queue-and-scheduling.md`
+- `.omx/plans/test-spec-phase-3-queue-and-scheduling.md`
 
 **Exit criteria:**
 

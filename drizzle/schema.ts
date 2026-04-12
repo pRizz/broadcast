@@ -79,8 +79,42 @@ export const postDraftDestinations = sqliteTable(
   ],
 );
 
+export const postQueueDestinations = sqliteTable(
+  "post_queue_destinations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    draftId: integer("draft_id")
+      .notNull()
+      .references(() => postDrafts.id, { onDelete: "cascade" }),
+    linkedAccountId: integer("linked_account_id")
+      .notNull()
+      .references(() => linkedAccounts.id),
+    scheduledFor: integer("scheduled_for", { mode: "timestamp_ms" }).notNull(),
+    status: text("status").notNull().default("pending"),
+    pausedAt: integer("paused_at", { mode: "timestamp_ms" }),
+    canceledAt: integer("canceled_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("post_queue_destinations_draft_idx").on(
+      table.draftId,
+      table.status,
+      table.scheduledFor,
+    ),
+    index("post_queue_destinations_account_idx").on(
+      table.linkedAccountId,
+      table.status,
+      table.scheduledFor,
+    ),
+  ],
+);
+
 export type PostDraftRow = typeof postDrafts.$inferSelect;
 export type NewPostDraftRow = typeof postDrafts.$inferInsert;
 export type PostDraftDestinationRow = typeof postDraftDestinations.$inferSelect;
 export type NewPostDraftDestinationRow =
   typeof postDraftDestinations.$inferInsert;
+export type PostQueueDestinationRow = typeof postQueueDestinations.$inferSelect;
+export type NewPostQueueDestinationRow =
+  typeof postQueueDestinations.$inferInsert;

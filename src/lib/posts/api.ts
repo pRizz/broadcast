@@ -4,7 +4,9 @@ import {
   createPostDraft as createPostDraftServer,
   deletePostDraft as deletePostDraftServer,
   getDraftWorkspace as getDraftWorkspaceServer,
+  queuePostDraft as queuePostDraftServer,
   updatePostDraft as updatePostDraftServer,
+  updateQueueDestinationStatus as updateQueueDestinationStatusServer,
 } from "./server";
 
 export const getDraftWorkspace = query(async () => {
@@ -36,3 +38,18 @@ export const deletePostDraft = action(async (formData: FormData) => {
 
   return deletePostDraftServer(formData);
 }, "deletePostDraft");
+
+export const queuePostDraft = action(async (formData: FormData) => {
+  "use server";
+
+  return queuePostDraftServer(formData);
+}, "queuePostDraft");
+
+export const updateQueueDestinationStatus = action(
+  async (formData: FormData) => {
+    "use server";
+
+    return updateQueueDestinationStatusServer(formData);
+  },
+  "updateQueueDestinationStatus",
+);

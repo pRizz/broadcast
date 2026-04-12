@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import {
   archivePostDraft,
   deletePostDraft,
+  queuePostDraft,
   updatePostDraft,
 } from "~/lib/posts/api";
 import { DestinationSelector } from "~/components/destination-selector";
@@ -136,6 +137,40 @@ export function PostDraftCard(props: {
               </button>
             </form>
           </div>
+
+          <form class="form-grid" action={queuePostDraft} method="post">
+            <input type="hidden" name="draftId" value={props.draft.id} />
+
+            <div class="field">
+              <label for={`schedule-${props.draft.id}`}>
+                Schedule for later
+              </label>
+              <input
+                id={`schedule-${props.draft.id}`}
+                name="scheduledFor"
+                type="datetime-local"
+              />
+            </div>
+
+            <div class="button-row">
+              <button
+                class="button-subtle"
+                type="submit"
+                name="intent"
+                value="now"
+              >
+                Queue now
+              </button>
+              <button
+                class="button"
+                type="submit"
+                name="intent"
+                value="schedule"
+              >
+                Schedule draft
+              </button>
+            </div>
+          </form>
         </div>
       ) : (
         <div class="button-row">

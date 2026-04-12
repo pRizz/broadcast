@@ -5,8 +5,8 @@ This file is the authoritative requirement inventory for Broadcast after the OMX
 ## Status snapshot
 
 - v1 requirements: 19
-- Completed: 5
-- Pending: 14
+- Completed: 9
+- Pending: 10
 - Deferred to later releases: 5
 
 ## Completed v1 requirements
@@ -25,10 +25,10 @@ This file is the authoritative requirement inventory for Broadcast after the OMX
 
 | ID      | Requirement                                                       | Planned phase |
 | ------- | ----------------------------------------------------------------- | ------------- |
-| POST-01 | Create a text draft with body content and an internal title/label | Phase 2       |
-| POST-02 | Edit an unpublished draft without dispatching it                  | Phase 2       |
-| POST-03 | Archive or delete an unpublished draft                            | Phase 2       |
-| POST-04 | Select one or more enabled linked accounts as draft destinations  | Phase 2       |
+| POST-01 | Create a text draft with body content and an internal title/label | Complete      |
+| POST-02 | Edit an unpublished draft without dispatching it                  | Complete      |
+| POST-03 | Archive or delete an unpublished draft                            | Complete      |
+| POST-04 | Select one or more enabled linked accounts as draft destinations  | Complete      |
 
 ### Queue and scheduling
 
@@ -67,13 +67,13 @@ This file is the authoritative requirement inventory for Broadcast after the OMX
 
 ## Traceability by roadmap phase
 
-| Phase                              | Requirements                                |
-| ---------------------------------- | ------------------------------------------- |
-| Phase 1 — Linked Account Workspace | ACCT-01, ACCT-02, ACCT-03, ACCT-04, ACCT-05 |
-| Phase 2 — Draft Composer           | POST-01, POST-02, POST-03, POST-04          |
-| Phase 3 — Queue and Scheduling     | QUE-01, QUE-02, QUE-03, QUE-04              |
-| Phase 4 — Broadcast Runner         | DISP-01, DISP-02, DISP-03, DISP-04          |
-| Phase 5 — History and Operations   | HIST-01, HIST-02                            |
+| Phase                              | Requirements                                  |
+| ---------------------------------- | --------------------------------------------- |
+| Phase 1 — Linked Account Workspace | ACCT-01, ACCT-02, ACCT-03, ACCT-04, ACCT-05   |
+| Phase 2 — Draft Composer           | POST-01, POST-02, POST-03, POST-04 (complete) |
+| Phase 3 — Queue and Scheduling     | QUE-01, QUE-02, QUE-03, QUE-04                |
+| Phase 4 — Broadcast Runner         | DISP-01, DISP-02, DISP-03, DISP-04            |
+| Phase 5 — History and Operations   | HIST-01, HIST-02                              |
 
 ## Requirement governance
 

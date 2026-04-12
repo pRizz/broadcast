@@ -10,10 +10,11 @@ Compose once, broadcast reliably, and always know exactly what happened on each 
 
 ## What is already shipped
 
-Phase 1 is complete and establishes the current product baseline:
+Phases 1 and 2 are complete and establish the current product baseline:
 
 - linked-account CRUD for platform, label, handle, auth-state path, notes, and enabled state
 - readiness checks that classify accounts before future queue execution exists
+- text draft CRUD with destination selection from enabled linked accounts
 - a local SQLite/Drizzle foundation with soft-delete support for historical references
 - an operator-facing SolidStart workspace that exposes build provenance in the UI
 
@@ -63,4 +64,4 @@ Broadcast v1 still aims to deliver:
 
 ## Current next step
 
-The next planning deliverable after this migration should be a Phase 2 execution brief for the Draft Composer. That future brief should define the exact draft/destination data model, UI flow, and verification plan before implementation starts.
+The next planning deliverable is a Phase 3 execution brief for queue and scheduling. That brief should define queue rows, due semantics, and pre-run controls before the automation runner begins to claim work.
