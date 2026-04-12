@@ -6,18 +6,24 @@ import {
 import { createMemo, ErrorBoundary, For, Show, Suspense } from "solid-js";
 import { LinkedAccountCard } from "~/components/linked-account-card";
 import { LinkedAccountCreateForm } from "~/components/linked-account-create-form";
+import { PostDraftCard } from "~/components/post-draft-card";
+import { PostDraftCreateForm } from "~/components/post-draft-create-form";
 import { ProvenancePanel } from "~/components/provenance-panel";
 import { WorkspaceShell } from "~/components/workspace-shell";
 import { getAccountWorkspace } from "~/lib/accounts/api";
+import { getDraftWorkspace } from "~/lib/posts/api";
 
 export const route = {
   preload() {
-    return getAccountWorkspace();
+    return Promise.all([getAccountWorkspace(), getDraftWorkspace()]);
   },
 } satisfies RouteDefinition;
 
 export default function Home() {
-  const workspace = createAsync(() => getAccountWorkspace(), {
+  const accountWorkspace = createAsync(() => getAccountWorkspace(), {
+    deferStream: true,
+  });
+  const draftWorkspace = createAsync(() => getDraftWorkspace(), {
     deferStream: true,
   });
   const location = useLocation();
@@ -26,6 +32,19 @@ export default function Home() {
   const feedbackTone = createMemo(() =>
     location.query.severity === "error" ? "error" : "success",
   );
+  const workspace = createMemo(() => {
+    const maybeAccountWorkspace = accountWorkspace();
+    const maybeDraftWorkspace = draftWorkspace();
+
+    if (!maybeAccountWorkspace || !maybeDraftWorkspace) {
+      return null;
+    }
+
+    return {
+      account: maybeAccountWorkspace,
+      draft: maybeDraftWorkspace,
+    };
+  });
 
   return (
     <ErrorBoundary
@@ -33,7 +52,7 @@ export default function Home() {
         <WorkspaceShell>
           <section class="panel section-card">
             <p class="eyebrow">Load failure</p>
-            <h2>The linked account workspace could not load.</h2>
+            <h2>The Broadcast workspace could not load.</h2>
             <p class="section-copy">
               Refresh the page or inspect the local server logs for the failing
               query.
@@ -44,19 +63,18 @@ export default function Home() {
     >
       <Suspense>
         <Show when={workspace()}>
-          {(accountWorkspace) => (
+          {(workspace) => (
             <WorkspaceShell>
               <div class="stack">
                 <section class="panel section-card stack">
                   <div>
-                    <p class="eyebrow">Linked account workspace</p>
-                    <h2>Phase 1 deliverable</h2>
+                    <p class="eyebrow">Operator workspace</p>
+                    <h2>Accounts + drafts</h2>
                     <p class="section-copy">
-                      The operator can now define account metadata, keep auth
-                      artifacts inside{" "}
-                      <code>{accountWorkspace().artifactPaths.authRoot}</code>,
-                      and validate whether each account looks automation-ready
-                      before any real queue execution exists.
+                      Broadcast now covers the linked-account foundation plus
+                      the Phase 2 draft composer. The operator can write once,
+                      keep draft content local, and target enabled accounts
+                      before queueing exists.
                     </p>
                   </div>
 
@@ -70,25 +88,25 @@ export default function Home() {
                     <div class="stat-card">
                       <p class="stat-card__label">Active accounts</p>
                       <p class="stat-card__value">
-                        {accountWorkspace().stats.activeCount}
+                        {workspace().account.stats.activeCount}
                       </p>
                     </div>
                     <div class="stat-card">
-                      <p class="stat-card__label">Enabled</p>
+                      <p class="stat-card__label">Ready accounts</p>
                       <p class="stat-card__value">
-                        {accountWorkspace().stats.enabledCount}
+                        {workspace().account.stats.readyCount}
                       </p>
                     </div>
                     <div class="stat-card">
-                      <p class="stat-card__label">Ready</p>
+                      <p class="stat-card__label">Active drafts</p>
                       <p class="stat-card__value">
-                        {accountWorkspace().stats.readyCount}
+                        {workspace().draft.stats.activeCount}
                       </p>
                     </div>
                     <div class="stat-card">
-                      <p class="stat-card__label">Archived</p>
+                      <p class="stat-card__label">Selectable destinations</p>
                       <p class="stat-card__value">
-                        {accountWorkspace().stats.archivedCount}
+                        {workspace().draft.stats.selectableDestinationCount}
                       </p>
                     </div>
                   </div>
@@ -96,7 +114,7 @@ export default function Home() {
 
                 <div class="section-grid">
                   <LinkedAccountCreateForm
-                    authRoot={accountWorkspace().artifactPaths.authRoot}
+                    authRoot={workspace().account.artifactPaths.authRoot}
                   />
 
                   <section class="panel section-card stack">
@@ -111,7 +129,7 @@ export default function Home() {
                     </div>
 
                     <Show
-                      when={accountWorkspace().activeAccounts.length > 0}
+                      when={workspace().account.activeAccounts.length > 0}
                       fallback={
                         <div class="empty-state">
                           No linked accounts yet. Start with the social
@@ -121,7 +139,7 @@ export default function Home() {
                       }
                     >
                       <div class="account-list">
-                        <For each={accountWorkspace().activeAccounts}>
+                        <For each={workspace().account.activeAccounts}>
                           {(account) => (
                             <LinkedAccountCard
                               account={account}
@@ -134,7 +152,7 @@ export default function Home() {
                   </section>
                 </div>
 
-                <Show when={accountWorkspace().archivedAccounts.length > 0}>
+                <Show when={workspace().account.archivedAccounts.length > 0}>
                   <section class="panel section-card stack">
                     <div>
                       <p class="eyebrow">Archive</p>
@@ -146,7 +164,7 @@ export default function Home() {
                     </div>
 
                     <div class="account-list">
-                      <For each={accountWorkspace().archivedAccounts}>
+                      <For each={workspace().account.archivedAccounts}>
                         {(account) => (
                           <LinkedAccountCard
                             account={account}
@@ -158,7 +176,75 @@ export default function Home() {
                   </section>
                 </Show>
 
-                <ProvenancePanel metadata={accountWorkspace().metadata} />
+                <div class="section-grid">
+                  <PostDraftCreateForm
+                    destinationOptions={workspace().draft.destinationOptions}
+                  />
+
+                  <section class="panel section-card stack">
+                    <div>
+                      <p class="eyebrow">Draft composer</p>
+                      <h2>Active drafts</h2>
+                      <p class="section-copy">
+                        Build unpublished text posts, keep destination choices
+                        explicit, and leave queue timing for the next phase.
+                      </p>
+                    </div>
+
+                    <Show
+                      when={workspace().draft.activeDrafts.length > 0}
+                      fallback={
+                        <div class="empty-state">
+                          No drafts yet. Save a message here before scheduling
+                          and runner phases exist.
+                        </div>
+                      }
+                    >
+                      <div class="draft-list">
+                        <For each={workspace().draft.activeDrafts}>
+                          {(draft) => (
+                            <PostDraftCard
+                              draft={draft}
+                              destinationOptions={
+                                workspace().draft.destinationOptions
+                              }
+                              mode="active"
+                            />
+                          )}
+                        </For>
+                      </div>
+                    </Show>
+                  </section>
+                </div>
+
+                <Show when={workspace().draft.archivedDrafts.length > 0}>
+                  <section class="panel section-card stack">
+                    <div>
+                      <p class="eyebrow">Draft archive</p>
+                      <h2>Archived drafts</h2>
+                      <p class="section-copy">
+                        Archived drafts stay visible until the operator decides
+                        to delete them permanently.
+                      </p>
+                    </div>
+
+                    <div class="draft-list">
+                      <For each={workspace().draft.archivedDrafts}>
+                        {(draft) => (
+                          <PostDraftCard
+                            draft={draft}
+                            destinationOptions={
+                              workspace().draft.destinationOptions
+                            }
+                            mode="archived"
+                          />
+                        )}
+                      </For>
+                    </div>
+                  </section>
+                </Show>
+
+                <ProvenancePanel metadata={workspace().account.metadata} />
               </div>
             </WorkspaceShell>
           )}

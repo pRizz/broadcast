@@ -146,3 +146,8 @@ vite.config.ts.timestamp-*
 # Local application data
 drizzle/*.sqlite
 drizzle/*.sqlite-*
+
+# OMX runtime state (keep plans tracked)
+.omx/*
+!.omx/plans/
+!.omx/plans/**

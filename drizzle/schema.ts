@@ -1,4 +1,10 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const linkedAccounts = sqliteTable(
   "linked_accounts",
@@ -33,3 +39,48 @@ export const linkedAccounts = sqliteTable(
 
 export type LinkedAccountRow = typeof linkedAccounts.$inferSelect;
 export type NewLinkedAccountRow = typeof linkedAccounts.$inferInsert;
+
+export const postDrafts = sqliteTable(
+  "post_drafts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    status: text("status").notNull().default("active"),
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("post_drafts_status_idx").on(table.status, table.updatedAt),
+    index("post_drafts_archived_idx").on(table.archivedAt, table.updatedAt),
+  ],
+);
+
+export const postDraftDestinations = sqliteTable(
+  "post_draft_destinations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    draftId: integer("draft_id")
+      .notNull()
+      .references(() => postDrafts.id, { onDelete: "cascade" }),
+    linkedAccountId: integer("linked_account_id")
+      .notNull()
+      .references(() => linkedAccounts.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("post_draft_destinations_draft_idx").on(table.draftId),
+    index("post_draft_destinations_account_idx").on(table.linkedAccountId),
+    uniqueIndex("post_draft_destinations_unique_idx").on(
+      table.draftId,
+      table.linkedAccountId,
+    ),
+  ],
+);
+
+export type PostDraftRow = typeof postDrafts.$inferSelect;
+export type NewPostDraftRow = typeof postDrafts.$inferInsert;
+export type PostDraftDestinationRow = typeof postDraftDestinations.$inferSelect;
+export type NewPostDraftDestinationRow =
+  typeof postDraftDestinations.$inferInsert;
